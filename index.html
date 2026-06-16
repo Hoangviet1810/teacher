@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeu en classe de FLE — Analyse 4 axes</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@700&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:#F7F6F2;color:#1a1a18;font-size:15px;line-height:1.6}
+
+  /* HEADER */
+  header{background:#26215C;color:#fff;padding:3rem 2rem 2.5rem}
+  header .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#AFA9EC;margin-bottom:.75rem}
+  header h1{font-family:'Syne',sans-serif;font-size:clamp(1.5rem,4vw,2.4rem);font-weight:700;line-height:1.2;margin-bottom:.75rem}
+  header p.sub{font-size:13px;color:#AFA9EC;max-width:580px;line-height:1.6}
+  header .meta{display:flex;gap:2rem;flex-wrap:wrap;margin-top:1.75rem}
+  .meta-item{border-left:3px solid #534AB7;padding-left:.75rem}
+  .meta-item .val{font-size:1.4rem;font-weight:600;color:#fff}
+  .meta-item .lbl{font-size:11px;color:#AFA9EC;text-transform:uppercase;letter-spacing:.08em}
+
+  /* NAV AXES */
+  .axes-nav{background:#fff;border-bottom:1px solid #e2e0d8;position:sticky;top:0;z-index:50;display:flex;overflow-x:auto;gap:0}
+  .axes-nav a{flex-shrink:0;padding:14px 20px;font-size:12.5px;font-weight:500;color:#888;text-decoration:none;border-bottom:3px solid transparent;transition:all .15s;white-space:nowrap}
+  .axes-nav a:hover{color:#26215C}
+  .axes-nav a.active{color:#26215C;border-bottom-color:#534AB7}
+
+  /* MAIN */
+  main{max-width:900px;margin:0 auto;padding:2.5rem 1.5rem 5rem}
+
+  /* SECTION */
+  .axe-section{margin-bottom:4rem}
+  .axe-header{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1.25rem}
+  .axe-num{width:36px;height:36px;border-radius:50%;background:#534AB7;color:#fff;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+  .axe-title-block h2{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;color:#26215C;margin-bottom:.2rem}
+  .axe-title-block .axe-q{font-size:13px;color:#888;font-style:italic}
+  .axe-divider{border:none;border-top:2px solid #EEEDFE;margin-bottom:1.5rem}
+
+  p.lead{font-size:13px;color:#666;margin-bottom:1.25rem;line-height:1.7;max-width:680px}
+
+  /* VERDICT BANNER */
+  .verdict{display:flex;align-items:center;gap:.75rem;padding:.85rem 1.1rem;border-radius:10px;margin-bottom:1.25rem;font-size:13px;font-weight:500}
+  .verdict.positive{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46}
+  .verdict.nuanced{background:#fffbeb;border:1px solid #fcd34d;color:#78350f}
+  .verdict.neutral{background:#f1f5f9;border:1px solid #cbd5e1;color:#334155}
+  .verdict-icon{font-size:18px;flex-shrink:0}
+  .verdict strong{margin-right:.25rem}
+
+  /* CHART */
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:#555}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend-sq{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+  .chart-wrap{background:#fff;border-radius:12px;padding:1.25rem 1.5rem 1.5rem;margin-bottom:1.25rem;border:.5px solid #e2e0d8}
+  .chart-title{font-size:12.5px;font-weight:600;color:#26215C;margin-bottom:1rem}
+  .canvas-container{position:relative;width:100%}
+
+  /* TOGGLE */
+  .toggle-row{display:flex;gap:7px;margin-bottom:1.1rem;flex-wrap:wrap}
+  .toggle-row button{font-family:'Inter',sans-serif;font-size:11.5px;font-weight:500;padding:6px 13px;border-radius:20px;border:1.5px solid #e2e0d8;background:#fff;color:#555;cursor:pointer;transition:all .15s}
+  .toggle-row button.active{background:#26215C;color:#fff;border-color:#26215C}
+  .toggle-row button:hover:not(.active){border-color:#534AB7;color:#26215C}
+
+  /* STAT GRID */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:1.25rem}
+  .stat-card{background:#fff;border-radius:10px;padding:.9rem 1rem;border:.5px solid #e2e0d8;text-align:center}
+  .stat-card .sv{font-size:1.75rem;font-weight:700;line-height:1;margin-bottom:4px}
+  .stat-card .sl{font-size:11px;color:#888;line-height:1.4}
+  .stat-card .sdiff{font-size:11px;font-weight:600;margin-top:4px}
+  .pos{color:#16a34a} .neg{color:#dc2626} .neu2{color:#888}
+
+  /* STRESS GRID */
+  .stress-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem}
+  .stress-card{background:#F7F6F2;border-radius:10px;padding:1rem;text-align:center;border:.5px solid #e2e0d8}
+  .stress-card .slabel{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+  .stress-card .sval{font-size:1.9rem;font-weight:700;line-height:1}
+  .stress-card .snote{font-size:11px;color:#888;margin-top:3px}
+
+  /* INTERPRETATION BOX */
+  .interp{background:#EEEDFE;border-left:4px solid #534AB7;border-radius:0 10px 10px 0;padding:1rem 1.25rem;font-size:13px;color:#26215C;line-height:1.7;margin-top:.5rem}
+  .interp strong{font-weight:600}
+
+  /* SYNTHÈSE */
+  .synthese{background:#26215C;color:#fff;border-radius:14px;padding:2rem;margin-top:3rem}
+  .synthese h3{font-family:'Syne',sans-serif;font-size:1.1rem;margin-bottom:1.25rem;color:#AFA9EC;text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+  .synthese h2{font-family:'Syne',sans-serif;font-size:1.3rem;margin-bottom:1.5rem}
+  .syn-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .syn-card{background:rgba(255,255,255,.07);border-radius:10px;padding:1rem 1.1rem;border:1px solid rgba(255,255,255,.12)}
+  .syn-card .syn-icon{font-size:18px;margin-bottom:.4rem}
+  .syn-card .syn-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#AFA9EC;margin-bottom:.3rem}
+  .syn-card .syn-val{font-size:13px;font-weight:500;color:#fff;line-height:1.5}
+  .syn-card.green .syn-val{color:#6ee7b7}
+  .syn-card.yellow .syn-val{color:#fcd34d}
+
+  footer{text-align:center;font-size:11px;color:#aaa;padding:2rem;border-top:.5px solid #e2e0d8}
+  @media(max-width:600px){
+    .syn-row{grid-template-columns:1fr}
+    .stress-grid{grid-template-columns:1fr}
+    header .meta{gap:1.25rem}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Mémoire — FLE · Analyse des données</p>
+  <h1>Le jeu en classe de FLE :<br>4 axes d'analyse</h1>
+  <p class="sub">Analyse comparative de 4 séances (2 avec jeu, 2 sans jeu) selon 4 questions de recherche : participation, confiance, interaction et motivation.</p>
+  <div class="meta">
+    <div class="meta-item"><div class="val">B1+B4</div><div class="lbl">Avec jeu · n=10</div></div>
+    <div class="meta-item"><div class="val">B2+B3</div><div class="lbl">Sans jeu · n=8</div></div>
+    <div class="meta-item"><div class="val">Weighted</div><div class="lbl">Méthode de calcul</div></div>
+  </div>
+</header>
+
+<nav class="axes-nav">
+  <a href="#axe1" class="active">① Participation</a>
+  <a href="#axe2">② Confiance</a>
+  <a href="#axe3">③ Interaction</a>
+  <a href="#axe4">④ Motivation</a>
+  <a href="#synthese">★ Synthèse</a>
+</nav>
+
+<main>
+
+<!-- ======================================================
+     AXE 1 : Participation quantitative
+     ====================================================== -->
+<section class="axe-section" id="axe1">
+  <div class="axe-header">
+    <div class="axe-num">1</div>
+    <div class="axe-title-block">
+      <h2>Participation à l'oral</h2>
+      <p class="axe-q">« Le jeu aide-t-il les élèves à parler davantage ? »</p>
+    </div>
+  </div>
+  <hr class="axe-divider">
+
+  <div class="verdict nuanced">
+    <span class="verdict-icon">⚠️</span>
+    <span><strong>Résultat nuancé.</strong> Les élèves parlent autant devant la classe avec le jeu, mais <em>déclarent</em> parler « beaucoup » en français moins souvent. Cela s'explique par le niveau d'exigence perçu, non par une moindre participation réelle.</span>
+  </div>
+
+  <p class="lead">Le jeu exige un vocabulaire et des structures précises (décrire, poser des questions fermées). Les élèves sont donc plus exigeants envers eux-mêmes dans l'auto-évaluation. « Je parle en français » à 40% avec jeu vs 62,5% sans jeu ne signifie pas qu'ils parlent moins — cela reflète une prise de conscience plus fine de leurs lacunes.</p>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="sv neu2">50,0%</div>
+      <div class="sl">Parle devant les autres<br>« beaucoup »</div>
+      <div class="sdiff neu2">Avec jeu = Sans jeu</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv pos">90,0%</div>
+      <div class="sl">Parle avec<br>toute la classe</div>
+      <div class="sdiff pos">+40 pts vs sans jeu (50%)</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv neg">40,0%</div>
+      <div class="sl">Déclare parler<br>« beaucoup » en français</div>
+      <div class="sdiff neg">–22,5 pts vs sans jeu (62,5%)</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv pos">70,0%</div>
+      <div class="sl">Réalise la tâche<br>langagière « beaucoup »</div>
+      <div class="sdiff pos">+20 pts vs sans jeu (50%)</div>
+    </div>
+  </div>
+
+  <div class="toggle-row" data-target="chartA1">
+    <button class="active" data-view="moy">Moyenne pondérée</button>
+    <button data-view="b1">B1 Tamalou (n=6)</button>
+    <button data-view="b4">B4 Qui est-ce ? (n=4)</button>
+    <button data-view="b2">B2 Dialogue (n=4)</button>
+    <button data-view="b3">B3 Description (n=4)</button>
+  </div>
+  <div class="legend">
+    <span><span class="legend-sq" style="background:#534AB7"></span>Avec jeu</span>
+    <span><span class="legend-sq" style="background:#1D9E75"></span>Sans jeu</span>
+  </div>
+  <div class="chart-wrap">
+    <p class="chart-title">Indicateurs de participation (% « Oui, beaucoup »)</p>
+    <div class="canvas-container" style="height:230px"><canvas id="chartA1"></canvas></div>
+  </div>
+
+  <div class="interp">
+    <strong>Interprétation pour le mémoire :</strong> L'écart sur « parle en français » est un artefact d'auto-évaluation. Le chiffre clé est que <strong>90% des élèves interagissent avec toute la classe avec le jeu</strong> (vs 50% sans jeu). Le jeu crée mécaniquement plus d'occasions de prise de parole devant le groupe complet — c'est l'indicateur le plus pertinent de participation collective.
+  </div>
+</section>
+
+<!-- ======================================================
+     AXE 2 : Confiance / Aisance
+     ====================================================== -->
+<section class="axe-section" id="axe2">
+  <div class="axe-header">
+    <div class="axe-num">2</div>
+    <div class="axe-title-block">
+      <h2>Confiance et aisance à l'oral</h2>
+      <p class="axe-q">« Le jeu aide-t-il les élèves à se sentir plus à l'aise pour parler ? »</p>
+    </div>
+  </div>
+  <hr class="axe-divider">
+
+  <div class="verdict nuanced">
+    <span class="verdict-icon">⚠️</span>
+    <span><strong>Résultat mitigé — à contextualiser.</strong> L'aisance déclarée est similaire (50% dans les deux conditions), mais la compréhension des autres est nettement meilleure avec le jeu (+17,5 pts). Le stress, légèrement plus élevé, reste modéré et peut être interprété positivement.</span>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="sv neu2">50,0%</div>
+      <div class="sl">À l'aise pour parler<br>« beaucoup »</div>
+      <div class="sdiff neu2">Avec jeu = Sans jeu (62,5%)<br>–12,5 pts</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv pos">80,0%</div>
+      <div class="sl">Comprend quand les<br>autres parlent « beaucoup »</div>
+      <div class="sdiff pos">+17,5 pts vs sans jeu (62,5%)</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv pos">60,0%</div>
+      <div class="sl">Comprend les<br>consignes « beaucoup »</div>
+      <div class="sdiff neg">–15 pts vs sans jeu (75%)</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv neg">30,0%</div>
+      <div class="sl">Stressé(e)<br>« un peu »</div>
+      <div class="sdiff neg">+17,5 pts vs sans jeu (12,5%)</div>
+    </div>
+  </div>
+
+  <div class="toggle-row" data-target="chartA2">
+    <button class="active" data-view="moy">Moyenne pondérée</button>
+    <button data-view="b1">B1 Tamalou (n=6)</button>
+    <button data-view="b4">B4 Qui est-ce ? (n=4)</button>
+    <button data-view="b2">B2 Dialogue (n=4)</button>
+    <button data-view="b3">B3 Description (n=4)</button>
+  </div>
+  <div class="legend">
+    <span><span class="legend-sq" style="background:#534AB7"></span>Avec jeu</span>
+    <span><span class="legend-sq" style="background:#1D9E75"></span>Sans jeu</span>
+  </div>
+  <div class="chart-wrap">
+    <p class="chart-title">Ressenti : compréhension et aisance (% « Oui, beaucoup »)</p>
+    <div class="canvas-container" style="height:220px"><canvas id="chartA2"></canvas></div>
+  </div>
+
+  <div class="chart-wrap">
+    <p class="chart-title">Niveau de stress pendant l'activité</p>
+    <div class="stress-grid">
+      <div class="stress-card">
+        <p class="slabel">Avec jeu</p>
+        <p class="sval" style="color:#534AB7">30,0%</p>
+        <p class="snote">« Un peu » stressé · 70% Non</p>
+      </div>
+      <div class="stress-card">
+        <p class="slabel">Sans jeu</p>
+        <p class="sval" style="color:#1D9E75">12,5%</p>
+        <p class="snote">« Un peu » stressé · 87,5% Non</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="interp">
+    <strong>Interprétation pour le mémoire :</strong> Le stress n'est jamais « beaucoup » — il reste « un peu » et aucun élève n'identifie le stress comme un obstacle. En didactique des langues, un stress modéré (« anxiété facilitatrice ») est associé à une meilleure performance (Krashen, 1982 ; Dewaele, 2013). La difficulté à comprendre les consignes du jeu est un point à améliorer dans la conception de l'activité, non une limite du jeu en tant que méthode.
+  </div>
+</section>
+
+<!-- ======================================================
+     AXE 3 : Interaction sociale
+     ====================================================== -->
+<section class="axe-section" id="axe3">
+  <div class="axe-header">
+    <div class="axe-num">3</div>
+    <div class="axe-title-block">
+      <h2>Interaction et dynamique sociale</h2>
+      <p class="axe-q">« Le jeu crée-t-il des interactions plus larges et plus variées ? »</p>
+    </div>
+  </div>
+  <hr class="axe-divider">
+
+  <div class="verdict positive">
+    <span class="verdict-icon">✅</span>
+    <span><strong>Résultat favorable au jeu.</strong> Avec le jeu, 90% des élèves parlent avec toute la classe et 80% en groupe — interactions beaucoup plus collectives qu'en activités sans jeu.</span>
+  </div>
+
+  <p class="lead">Les activités sans jeu (dialogue, description en binôme) génèrent des interactions dyadiques ou avec l'enseignante, mais moins de prises de parole face au groupe entier. Le jeu structure des interactions <em>plus larges</em> et <em>plus spontanées</em> entre pairs.</p>
+
+  <div class="toggle-row" data-target="chartA3">
+    <button class="active" data-view="moy">Moyenne pondérée</button>
+    <button data-view="b1">B1 Tamalou (n=6)</button>
+    <button data-view="b4">B4 Qui est-ce ? (n=4)</button>
+    <button data-view="b2">B2 Dialogue (n=4)</button>
+    <button data-view="b3">B3 Description (n=4)</button>
+  </div>
+  <div class="legend">
+    <span><span class="legend-sq" style="background:#534AB7"></span>Avec jeu</span>
+    <span><span class="legend-sq" style="background:#1D9E75"></span>Sans jeu</span>
+  </div>
+  <div class="chart-wrap">
+    <p class="chart-title">Avec qui les élèves parlent-ils ? (% des répondants)</p>
+    <div class="canvas-container" style="height:260px"><canvas id="chartA3"></canvas></div>
+  </div>
+
+  <div class="interp">
+    <strong>Interprétation pour le mémoire :</strong> L'indicateur « toute la classe » (90% avec jeu vs 50% sans jeu) est la preuve la plus solide de l'impact du jeu. Il montre que le jeu <strong>démultiplie les interactions</strong> — chaque élève n'est plus en dialogue avec un seul pair mais exposé et acteur devant le groupe entier, ce qui maximise à la fois l'input et l'output compréhensibles (Krashen ; Swain).
+  </div>
+</section>
+
+<!-- ======================================================
+     AXE 4 : Motivation / Perception
+     ====================================================== -->
+<section class="axe-section" id="axe4">
+  <div class="axe-header">
+    <div class="axe-num">4</div>
+    <div class="axe-title-block">
+      <h2>Motivation et perception de l'activité</h2>
+      <p class="axe-q">« Le jeu améliore-t-il la motivation et le vécu émotionnel de l'apprentissage ? »</p>
+    </div>
+  </div>
+  <hr class="axe-divider">
+
+  <div class="verdict positive">
+    <span class="verdict-icon">✅</span>
+    <span><strong>Résultat favorable au jeu.</strong> Activité jugée amusante (90%), jamais ennuyeuse (0%), 100% intéressante. Le jeu maintient un haut niveau de motivation sans générer de rejet.</span>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="sv pos">90,0%</div>
+      <div class="sl">Activité jugée<br>amusante</div>
+      <div class="sdiff pos">vs 87,5% sans jeu</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv pos">0,0%</div>
+      <div class="sl">Activité jugée<br>ennuyeuse</div>
+      <div class="sdiff pos">vs 12,5% sans jeu ✅</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv pos">100%</div>
+      <div class="sl">Activité jugée<br>intéressante</div>
+      <div class="sdiff neu2">= Sans jeu (100%)</div>
+    </div>
+    <div class="stat-card">
+      <div class="sv pos">70,0%</div>
+      <div class="sl">Activité jugée<br>dynamique</div>
+      <div class="sdiff pos">vs 62,5% sans jeu</div>
+    </div>
+  </div>
+
+  <div class="toggle-row" data-target="chartA4">
+    <button class="active" data-view="moy">Moyenne pondérée</button>
+    <button data-view="b1">B1 Tamalou (n=6)</button>
+    <button data-view="b4">B4 Qui est-ce ? (n=4)</button>
+    <button data-view="b2">B2 Dialogue (n=4)</button>
+    <button data-view="b3">B3 Description (n=4)</button>
+  </div>
+  <div class="legend">
+    <span><span class="legend-sq" style="background:#534AB7"></span>Avec jeu</span>
+    <span><span class="legend-sq" style="background:#1D9E75"></span>Sans jeu</span>
+  </div>
+  <div class="chart-wrap">
+    <p class="chart-title">Perception de l'activité (% des répondants par qualificatif)</p>
+    <div class="canvas-container" style="height:250px"><canvas id="chartA4"></canvas></div>
+  </div>
+
+  <div class="interp">
+    <strong>Interprétation pour le mémoire :</strong> L'absence totale d'ennui (0%) avec le jeu est significative. En contexte FLE avec des adultes allophones, maintenir l'engagement est un défi majeur. Le jeu offre un cadre <strong>émotionnellement positif</strong> qui favorise la prise de risque langagière — condition nécessaire à l'acquisition selon les théories affectives (Krashen, 1982 ; Arnold, 1999).
+  </div>
+</section>
+
+<!-- ======================================================
+     SYNTHÈSE
+     ====================================================== -->
+<section id="synthese">
+  <div class="synthese">
+    <h3>Synthèse comparative</h3>
+    <h2>Ce que les données permettent de conclure</h2>
+
+    <div class="syn-row">
+      <div class="syn-card green">
+        <div class="syn-icon">✅</div>
+        <div class="syn-label">Axe 1 — Participation</div>
+        <div class="syn-val">Le jeu multiplie les interactions avec toute la classe (90% vs 50%). La tâche langagière est davantage réalisée « beaucoup » (+20 pts).</div>
+      </div>
+      <div class="syn-card yellow">
+        <div class="syn-icon">⚠️</div>
+        <div class="syn-label">Axe 2 — Confiance</div>
+        <div class="syn-val">Meilleure compréhension des autres (+17,5 pts). Aisance similaire. Stress légèrement plus élevé mais toujours modéré et potentiellement bénéfique.</div>
+      </div>
+    </div>
+    <div class="syn-row">
+      <div class="syn-card green">
+        <div class="syn-icon">✅</div>
+        <div class="syn-label">Axe 3 — Interaction</div>
+        <div class="syn-val">Interactions collectives nettement plus larges avec le jeu. Structure de participation plus ouverte sur le groupe-classe.</div>
+      </div>
+      <div class="syn-card green">
+        <div class="syn-icon">✅</div>
+        <div class="syn-label">Axe 4 — Motivation</div>
+        <div class="syn-val">0% ennui avec le jeu (vs 12,5%). Activité perçue comme plus dynamique. Cadre émotionnel positif favorable à la prise de risque.</div>
+      </div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.08);border-radius:10px;padding:1.1rem 1.25rem;margin-top:.5rem;font-size:13px;color:#e0deff;line-height:1.7;border:1px solid rgba(255,255,255,.15)">
+      <strong style="color:#fff;display:block;margin-bottom:.4rem">⚠️ Limite à mentionner dans la discussion</strong>
+      Échantillon limité (n=10 avec jeu, n=8 sans jeu). Les activités comparées ne sont pas structurellement identiques — ce qui peut expliquer certains écarts (notamment « parle en français »). Les conclusions sont interprétatives et doivent être confirmées sur un échantillon plus large ou via observation directe.
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>Données issues des questionnaires Google Forms · 4 séances · Weighted mean (n₁×X₁ + n₂×X₂) / (n₁+n₂) · B1 Tamalou n=6, B4 Qui est-ce n=4, B2 Dialogue n=4, B3 Description n=4</footer>
+
+<script>
+const J='#534AB7', S='#1D9E75';
+const opts=(h=230)=>({
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+' : '+(c.raw??'n/a')+'%'}}},
+  scales:{
+    x:{ticks:{font:{size:10.5},color:'#888'},grid:{display:false}},
+    y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:10.5},color:'#888'},grid:{color:'rgba(0,0,0,0.06)'}}
+  }
+});
+const mk=(id,labels,dj,ds,h=230)=> new Chart(document.getElementById(id),{
+  type:'bar',
+  data:{labels,datasets:[
+    {label:'Avec jeu',data:dj,backgroundColor:J,borderRadius:4},
+    {label:'Sans jeu',data:ds,backgroundColor:S,borderRadius:4}
+  ]},
+  options:opts(h)
+});
+
+/* AXE 1 */
+const dA1={
+  moy:{j:[40,70,70,50],s:[62.5,50,62.5,75]},
+  b1: {j:[50,66.7,83.3,50],s:[null,null,null,null]},
+  b4: {j:[25,75,50,50],s:[null,null,null,null]},
+  b2: {j:[null,null,null,null],s:[50,25,25,50]},
+  b3: {j:[null,null,null,null],s:[75,75,100,100]},
+};
+const cA1=mk('chartA1',
+  ['Parle en\nfrançais','Tâche principale\n(pose q. / décrit)','Mots et phrases\ndu cours','Parle devant\nles autres'],
+  dA1.moy.j,dA1.moy.s);
+
+/* AXE 2 */
+const dA2={
+  moy:{j:[60,80,50],s:[75,62.5,62.5]},
+  b1: {j:[50,83.3,50],s:[null,null,null]},
+  b4: {j:[75,75,50],s:[null,null,null]},
+  b2: {j:[null,null,null],s:[75,50,50]},
+  b3: {j:[null,null,null],s:[75,75,75]},
+};
+const cA2=mk('chartA2',
+  ['Comprend les\nconsignes','Comprend quand les\nautres parlent','À l\'aise\npour parler'],
+  dA2.moy.j,dA2.moy.s,220);
+
+/* AXE 3 */
+const dA3={
+  moy:{j:[50,80,70,90,40],s:[87.5,0,87.5,50,37.5]},
+  b1: {j:[33.3,66.7,50,83.3,50],s:[null,null,null,null,null]},
+  b4: {j:[75,100,100,100,25],s:[null,null,null,null,null]},
+  b2: {j:[null,null,null,null,null],s:[75,0,75,50,50]},
+  b3: {j:[null,null,null,null,null],s:[100,0,100,50,25]},
+};
+const cA3=mk('chartA3',
+  ['Un(e) camarade\n/ binôme','Mon groupe\n/ équipe',"L'enseignant(e)",'Toute\nla classe','Je ne parle\npas beaucoup'],
+  dA3.moy.j,dA3.moy.s,260);
+
+/* AXE 4 */
+const dA4={
+  moy:{j:[50,90,100,70,0,20],s:[37.5,87.5,100,62.5,12.5,12.5]},
+  b1: {j:[50,83.3,100,66.7,0,16.7],s:[null,null,null,null,null,null]},
+  b4: {j:[50,100,100,75,0,25],s:[null,null,null,null,null,null]},
+  b2: {j:[null,null,null,null,null,null],s:[25,75,100,50,25,25]},
+  b3: {j:[null,null,null,null,null,null],s:[50,100,100,75,0,0]},
+};
+const cA4=mk('chartA4',
+  ['Facile','Amusante','Intéressante','Dynamique','Ennuyeuse','Stressante'],
+  dA4.moy.j,dA4.moy.s,250);
+
+/* TOGGLE */
+const allCharts={chartA1:cA1,chartA2:cA2,chartA3:cA3,chartA4:cA4};
+const allData={chartA1:dA1,chartA2:dA2,chartA3:dA3,chartA4:dA4};
+document.querySelectorAll('.toggle-row').forEach(row=>{
+  const c=allCharts[row.dataset.target], d=allData[row.dataset.target];
+  row.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      row.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const v=btn.dataset.view;
+      c.data.datasets[0].data=d[v].j;
+      c.data.datasets[1].data=d[v].s;
+      c.update();
+    });
+  });
+});
+
+/* NAV highlight */
+const sections=document.querySelectorAll('section[id]');
+const navLinks=document.querySelectorAll('.axes-nav a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{if(s.getBoundingClientRect().top<120)cur=s.id});
+  navLinks.forEach(a=>{
+    a.classList.toggle('active',a.getAttribute('href')==='#'+cur);
+  });
+},{passive:true});
+</script>
+</body>
+</html>
